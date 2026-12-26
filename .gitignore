@@ -1,0 +1,14 @@
+# build outputs
+dist/
+build/
+
+# Visual Studio / MSBuild
+bin/
+obj/
+.vs/
+*.user
+*.suo
+
+# OS files
+.DS_Store
+Thumbs.db
