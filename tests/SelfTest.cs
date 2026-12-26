@@ -132,6 +132,19 @@ namespace ListQuickFind.Tests
             AssertEqual(2, c.Keywords.Length, "case-insensitive keyword de-duplication");
             AssertEqual("beta", c.Keywords[1], "BOM and whitespace trimmed");
             AssertEqual(2, c.DuplicateCount, "case-insensitive duplicate count");
+
+            string rawText = "  Alpha  \r\nalpha\r\nalpha\r\n  \r\nBeta ";
+            KeywordNormalization raw = KeywordCleaner.ForSearch(rawText, false);
+            AssertEqual(4, raw.Keywords.Length, "auto-clean off keeps duplicates and surrounding spaces");
+            AssertEqual("  Alpha  ", raw.Keywords[0], "leading/trailing spaces preserved when auto-clean is off");
+            AssertEqual("alpha", raw.Keywords[1], "duplicate entry preserved when auto-clean is off");
+            AssertEqual("Beta ", raw.Keywords[3], "second duplicate preserved when auto-clean is off");
+            AssertEqual(rawText, raw.CleanedText, "auto-clean off does not rewrite the list text");
+
+            KeywordNormalization auto = KeywordCleaner.ForSearch(rawText, true);
+            AssertEqual(2, auto.Keywords.Length, "auto-clean on removes duplicates and trims spaces");
+            AssertEqual("Alpha", auto.Keywords[0], "auto-clean result first keyword");
+            AssertEqual("Beta", auto.Keywords[1], "auto-clean result second keyword");
         }
 
         private static void TestPathUtil()

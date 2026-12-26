@@ -252,6 +252,25 @@ namespace ListQuickFind.Tests
             filterCombo.SelectedIndex = 0;
             Pump(100);
 
+            SwitchCheck autoClean = keywordCard.AutoCleanSwitch;
+            if (!autoClean.Checked) throw new Exception("Auto-clean switch should default to on");
+            autoClean.Checked = false;
+            string rawKeywords = " 项目报告 \r\n项目报告\r\n\r\n合同 ";
+            keywordCard.ListField.Inner.Text = rawKeywords;
+            Pump(260);
+            KeywordNormalization rawPrepared = (KeywordNormalization)InvokePrivate(form, "PrepareKeywords");
+            if (rawPrepared.Keywords.Length != 3) throw new Exception("Auto-clean off should keep all three non-empty raw entries, got " + rawPrepared.Keywords.Length);
+            if (rawPrepared.Keywords[0] != " 项目报告 ") throw new Exception("Auto-clean off did not preserve surrounding spaces");
+            if (keywordCard.ListField.Inner.Text != rawKeywords) throw new Exception("Auto-clean off rewrote the list text");
+            autoClean.Checked = true;
+            Pump(160);
+            KeywordNormalization cleanedKeywords = (KeywordNormalization)InvokePrivate(form, "PrepareKeywords");
+            if (cleanedKeywords.Keywords.Length != 2) throw new Exception("Auto-clean on should produce two keywords, got " + cleanedKeywords.Keywords.Length);
+            if (cleanedKeywords.Keywords[0] != "项目报告" || cleanedKeywords.Keywords[1] != "合同") throw new Exception("Auto-clean on produced wrong keywords");
+            if (keywordCard.ListField.Inner.Text.IndexOf(" 项目报告 ") >= 0) throw new Exception("Auto-clean on did not rewrite the list text");
+            autoClean.Checked = false;
+            Pump(80);
+
             InvokePrivate(form, "ClearAllCore");
             Pump(250);
             if ((bool)GetField(form, "_libraryLoaded")) throw new Exception("Clear did not unload the library");
@@ -259,6 +278,7 @@ namespace ListQuickFind.Tests
             if (memoryStore.Load() != null) throw new Exception("Clear did not forget the remembered library");
             if (saveMemoryStore.Load().Length != 0) throw new Exception("Clear did not forget the remembered save location");
             if (conflictMemoryStore.Load() != null) throw new Exception("Clear did not forget the remembered conflict policy");
+            if (!keywordCard.AutoCleanSwitch.Checked) throw new Exception("Clear did not reset the auto-clean switch to on");
             Shot(form, Path.Combine(shotDir, "08-after-clear.png"));
 
             // Export via the same exporter used by the UI button and verify the structured output.

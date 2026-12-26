@@ -57,7 +57,7 @@ namespace ListQuickFind.Installer
                 g.DrawString("清单快找 安装程序", titleFont, white, new PointF(82, 18));
                 g.DrawString("批量文件查找与移动存储 · 选择安装位置并创建快捷方式", subFont, sub, new PointF(83, 52));
                 StringFormat sf = new StringFormat(); sf.Alignment = StringAlignment.Far; sf.LineAlignment = StringAlignment.Center;
-                g.DrawString("v1.0.1\r\n本地安装 · 无需联网", rightFont, right, new RectangleF(Width - 242, 0, 222, Height), sf);
+                g.DrawString("v1.0.2\r\n本地安装 · 无需联网", rightFont, right, new RectangleF(Width - 242, 0, 222, Height), sf);
                 sf.Dispose();
             }
         }

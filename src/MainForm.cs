@@ -134,7 +134,7 @@ namespace ListQuickFind
 
             _clearButton = new ModernButton();
             _clearButton.Text = "清空数据";
-            _clearButton.Kind = ButtonKind.DangerGhost;
+            _clearButton.Kind = ButtonKind.DangerOutline;
             _clearButton.IconGlyph = "\uE74D";
             _clearButton.AccessibleName = "清空数据";
 
@@ -270,6 +270,7 @@ namespace ListQuickFind
 
             _keywordCard.ImportButton.Click += delegate { ImportKeywords(); };
             _keywordCard.CleanButton.Click += delegate { CleanKeywordsManually(); };
+            _keywordCard.AutoCleanChanged += delegate { RefreshKeywordMeta(false); };
             _keywordCard.ListField.Inner.TextChanged += OnKeywordTextChanged;
             _keywordCard.ListField.Inner.KeyDown += KeywordList_KeyDown;
 
@@ -278,7 +279,7 @@ namespace ListQuickFind
 
             _tips.SetToolTip(_openFolderButton, "打开内置文件夹选择器，选择文件库并设置是否包含子文件夹");
             _tips.SetToolTip(_exportButton, "将最近一次运行日志导出为 TXT，或把结果导出为 CSV");
-            _tips.SetToolTip(_clearButton, "清空界面数据并忘记已记住的文件库和存放位置（不会删除磁盘文件）");
+            _tips.SetToolTip(_clearButton, "清空界面数据并忘记已记住的文件库、存放位置和重名设置（不会删除磁盘文件）");
             _tips.SetToolTip(_helpButton, "查看使用步骤与匹配方式说明");
             _tips.SetToolTip(_settings.ChooseButton, "选择查找后的存放文件夹（会记住上次位置）");
             _tips.SetToolTip(_settings.OpenButton, "在资源管理器中打开保存位置");
@@ -287,6 +288,7 @@ namespace ListQuickFind
             _tips.SetToolTip(_settings.ConflictCombo, "目标位置已有同名文件时的处理方式（会记住上次选择）");
             _tips.SetToolTip(_keywordCard.ImportButton, "从 TXT 文本文件导入文件名清单，一行一个");
             _tips.SetToolTip(_keywordCard.CleanButton, "去掉空行、重复项和首尾空格，整理清单");
+            _tips.SetToolTip(_keywordCard.AutoCleanSwitch, "开启：开始查找前自动清理清单；关闭：按左侧原样内容查找，仍可点「整理清单」手动整理");
 
             _libraryCard.Resize += delegate { LayoutLibraryCard(); };
 
@@ -604,10 +606,16 @@ namespace ListQuickFind
 
         private KeywordNormalization RefreshKeywordMeta(bool cleaned)
         {
-            KeywordNormalization n = KeywordCleaner.Normalize(_keywordCard.ListField.Inner.Text);
+            bool autoClean = _keywordCard.AutoCleanSwitch.Checked;
+            KeywordNormalization n = KeywordCleaner.ForSearch(_keywordCard.ListField.Inner.Text, autoClean);
             _lastKeywordCount = n.Keywords.Length;
             _keywordCard.SetBadge(n.Keywords.Length);
-            if (cleaned)
+            if (!autoClean)
+            {
+                _keywordCard.SetFooter("文件清单名 " + n.Keywords.Length + " 行 · 自动清理已关闭，按原样查找");
+                _keywordCard.SetFooterColor(Theme.Muted);
+            }
+            else if (cleaned)
             {
                 _keywordCard.SetFooter("文件清单名 " + n.Keywords.Length + " 行  [重复项、尾部空格已清除]");
                 _keywordCard.SetFooterColor(Theme.Muted);
@@ -626,7 +634,7 @@ namespace ListQuickFind
             return n;
         }
 
-        private KeywordNormalization PrepareKeywords()
+        private KeywordNormalization NormalizeKeywordsInPlace()
         {
             KeywordNormalization n = KeywordCleaner.Normalize(_keywordCard.ListField.Inner.Text);
             if (!string.Equals(n.CleanedText, _keywordCard.ListField.Inner.Text, StringComparison.Ordinal))
@@ -637,6 +645,23 @@ namespace ListQuickFind
                 _suppressKeywordEvents = false;
                 _keywordDebounce.Stop();
             }
+            return n;
+        }
+
+        private KeywordNormalization PrepareKeywords()
+        {
+            if (!_keywordCard.AutoCleanSwitch.Checked)
+            {
+                KeywordNormalization raw = KeywordCleaner.SplitRaw(_keywordCard.ListField.Inner.Text);
+                _lastKeywordCount = raw.Keywords.Length;
+                _keywordCard.SetBadge(raw.Keywords.Length);
+                _keywordCard.SetFooter("文件清单名 " + raw.Keywords.Length + " 行 · 自动清理已关闭，按原样查找");
+                _keywordCard.SetFooterColor(Theme.Muted);
+                UpdateHeroStats();
+                return raw;
+            }
+
+            KeywordNormalization n = NormalizeKeywordsInPlace();
             RefreshKeywordMeta(true);
             return n;
         }
@@ -644,7 +669,12 @@ namespace ListQuickFind
         private void CleanKeywordsManually()
         {
             if (_busy) return;
-            KeywordNormalization n = PrepareKeywords();
+            KeywordNormalization n = NormalizeKeywordsInPlace();
+            _lastKeywordCount = n.Keywords.Length;
+            _keywordCard.SetBadge(n.Keywords.Length);
+            _keywordCard.SetFooter("文件清单名 " + n.Keywords.Length + " 行  [重复项、尾部空格已清除]");
+            _keywordCard.SetFooterColor(Theme.Muted);
+            UpdateHeroStats();
             if (n.Keywords.Length == 0)
             {
                 SetFooterStatus("清单为空：请在左侧每行输入一个文件名或关键词。", Theme.Warning);
@@ -690,8 +720,10 @@ namespace ListQuickFind
             _keywordCard.ListField.Inner.SelectionStart = 0;
             _keywordCard.ListField.Inner.SelectionLength = 0;
             _suppressKeywordEvents = false;
-            KeywordNormalization n = RefreshKeywordMeta(false);
-            SetFooterStatus("已导入清单：" + n.Keywords.Length.ToString("N0") + " 条（来自 " + path + "）", Theme.Muted);
+            KeywordNormalization n;
+            if (_keywordCard.AutoCleanSwitch.Checked) n = PrepareKeywords();
+            else n = RefreshKeywordMeta(false);
+            SetFooterStatus("已导入清单：" + n.Keywords.Length.ToString("N0") + " 条" + (_keywordCard.AutoCleanSwitch.Checked ? "（已自动整理）" : "（自动清理已关闭，按原样保留）") + "（来自 " + path + "）", Theme.Muted);
         }
 
         private static string ReadTextSmart(string path)
@@ -738,6 +770,7 @@ namespace ListQuickFind
             _clearButton.Enabled = interactive && !_loading;
             _keywordCard.ImportButton.Enabled = interactive;
             _keywordCard.CleanButton.Enabled = interactive;
+            _keywordCard.AutoCleanSwitch.Enabled = interactive;
             _keywordCard.ListField.Inner.ReadOnly = !interactive;
             _exportButton.Enabled = interactive && !_loading && _lastSummary != null && _results.TotalCount > 0;
             _helpButton.Enabled = true;
@@ -1068,6 +1101,7 @@ namespace ListQuickFind
             _settings.MatchGroup.SelectedIndex = 0;
             _settings.ConflictCombo.SelectedIndex = 0;
             _settings.ClassifySwitch.Checked = false;
+            _keywordCard.AutoCleanSwitch.Checked = true;
             _settings.SavePath = "";
             _conflictMemory.Clear();
 
@@ -1097,7 +1131,7 @@ namespace ListQuickFind
         {
             string text = "使用步骤\n"
                 + "1. 启动时若上次的文件库还在，会自动加载；否则直接显示内置文件夹选择界面。也可随时点「选择文件库」更换文件夹和加载范围（仅顶层或包含所有子文件夹）。\n"
-                + "2. 在左侧粘贴文件名清单，每行一个文件名或关键词；也可以使用「导入清单」。\n"
+                + "2. 在左侧粘贴文件名清单，每行一个文件名或关键词；也可以使用「导入清单」。左侧的「自动清理」开关默认开启（查找前自动去空行、重复项和首尾空格）；关闭后按清单原样查找，仍可点「整理清单」手动整理。\n"
                 + "3. 选择「查找后存放」文件夹，再选择操作方式和匹配方式。\n"
                 + "4. 点击「开始查找」。任务可随时停止，已处理的文件不会回滚。\n"
                 + "5. 在结果表双击一行可打开文件所在位置；右键可复制路径或打开保存位置。\n\n"
@@ -1109,9 +1143,10 @@ namespace ListQuickFind
                 + "· 关键字分类存储：在每个清单项对应的子文件夹中存放它的匹配文件。\n"
                 + "· 复制不会影响原文件；剪切会把源文件移走；删除不进入回收站，无法恢复。\n"
                 + "· 「剪切」或「删除」时，同一文件若命中多个关键词，只由清单中靠前的关键词处理。\n"
-                + "· 清单会在查找前自动去掉空行、重复项和首尾空格；匹配不区分英文大小写。\n"
+                + "· 开启「自动清理」时，清单会在查找前自动去掉空行、重复项和首尾空格；关闭后按清单原样查找。匹配不区分英文大小写。\n"
                 + "· 目标重名时，默认自动重命名（如「报告 (1).pdf」），也可选择覆盖或跳过。\n\n"
                 + "· 成功加载的文件库、选择的存放位置和重名处理方式会被记住；「清空数据」会同时忘记它们。\n\n"
+                + "· 「清空数据」是顶部文件库栏右侧的红色按钮；点击并确认后会清空界面数据并忘记记忆，但不会删除磁盘上的文件。\n\n"
                 + "以上操作都可以直接点击界面完成。快捷键为可选：Ctrl+O 随时重新选择文件库（加载中也可以），F5 开始查找，Esc 停止，Ctrl+E 导出日志，Ctrl+F 搜索结果。";
             MessageBox.Show(this, text, "使用帮助", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }

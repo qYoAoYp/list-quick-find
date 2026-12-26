@@ -39,11 +39,15 @@ namespace ListQuickFind.UI
     {
         private readonly Label _title;
         private readonly Label _hint;
+        private readonly Label _autoHint;
         private readonly Label _footer;
         private readonly PillBadge _badge;
         public readonly FieldBox ListField;
         public readonly ModernButton ImportButton;
         public readonly ModernButton CleanButton;
+        public readonly SwitchCheck AutoCleanSwitch;
+
+        public event EventHandler AutoCleanChanged;
 
         public KeywordCard()
         {
@@ -86,6 +90,26 @@ namespace ListQuickFind.UI
             CleanButton.Font = Theme.Font(8.8f, FontStyle.Regular);
             CleanButton.AccessibleName = "整理文件名清单";
 
+            _autoHint = new Label();
+            _autoHint.Text = "查找前自动整理";
+            _autoHint.Font = Theme.Font(8.3f, FontStyle.Regular);
+            _autoHint.ForeColor = Theme.Muted;
+            _autoHint.BackColor = Theme.Card;
+            _autoHint.AutoSize = false;
+            _autoHint.AutoEllipsis = true;
+            _autoHint.TextAlign = ContentAlignment.MiddleLeft;
+            _autoHint.UseMnemonic = false;
+
+            AutoCleanSwitch = new SwitchCheck();
+            AutoCleanSwitch.Text = "自动清理";
+            AutoCleanSwitch.Font = Theme.Font(8.7f, FontStyle.Regular);
+            AutoCleanSwitch.Width = 96;
+            AutoCleanSwitch.Height = 26;
+            AutoCleanSwitch.Checked = true;
+            AutoCleanSwitch.BackColor = Theme.Card;
+            AutoCleanSwitch.AccessibleName = "自动清理文件名清单";
+            AutoCleanSwitch.CheckedChanged += delegate { if (AutoCleanChanged != null) AutoCleanChanged(this, EventArgs.Empty); };
+
             ListField = new FieldBox(true);
             ListField.FieldColor = Color.FromArgb(251, 252, 254);
             ListField.CornerRadius = 10;
@@ -104,7 +128,7 @@ namespace ListQuickFind.UI
             _footer.TextAlign = ContentAlignment.MiddleLeft;
             _footer.UseMnemonic = false;
 
-            Controls.AddRange(new Control[] { _title, _badge, _hint, ImportButton, CleanButton, ListField, _footer });
+            Controls.AddRange(new Control[] { _title, _badge, _hint, ImportButton, CleanButton, AutoCleanSwitch, _autoHint, ListField, _footer });
         }
 
         public void SetBadge(int count)
@@ -139,7 +163,10 @@ namespace ListQuickFind.UI
             ImportButton.SetBounds(w - 22 - smallW - 6 - smallW, 50, smallW, 28);
             _hint.SetBounds(22, 52, Math.Max(40, ImportButton.Left - 10 - 22), 24);
 
-            int top = 86;
+            AutoCleanSwitch.SetBounds(22, 81, 96, 26);
+            _autoHint.SetBounds(122, 83, Math.Max(30, w - 22 - 122), 24);
+
+            int top = 116;
             int bottomReserve = 43;
             ListField.SetBounds(18, top, Math.Max(80, w - 36), Math.Max(80, h - top - bottomReserve));
             _footer.SetBounds(22, h - 35, Math.Max(80, w - 44), 22);

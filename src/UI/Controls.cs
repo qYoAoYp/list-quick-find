@@ -50,6 +50,7 @@ namespace ListQuickFind.UI
         Ghost,
         Danger,
         DangerGhost,
+        DangerOutline,
         Link
     }
 
@@ -138,6 +139,7 @@ namespace ListQuickFind.UI
                 else if (_kind == ButtonKind.Danger) { fill = Color.FromArgb(238, 198, 193); fore = Color.White; }
                 else if (_kind == ButtonKind.Soft) { fill = Color.FromArgb(245, 248, 253); border = Color.FromArgb(232, 237, 245); fore = Theme.Subtle; }
                 else if (_kind == ButtonKind.Secondary) { fill = Color.FromArgb(250, 251, 253); border = Theme.Border; fore = Theme.Subtle; }
+                else if (_kind == ButtonKind.DangerOutline) { fill = Color.FromArgb(250, 251, 253); border = Theme.Border; fore = Theme.Subtle; }
                 else { fore = Theme.Subtle; }
                 return;
             }
@@ -168,6 +170,11 @@ namespace ListQuickFind.UI
                     break;
                 case ButtonKind.DangerGhost:
                     fill = _pressed ? Color.FromArgb(254, 228, 226) : (_hover ? Theme.DangerLight : Color.Empty);
+                    fore = Theme.Danger;
+                    break;
+                case ButtonKind.DangerOutline:
+                    fill = _pressed ? Color.FromArgb(254, 228, 226) : (_hover ? Theme.DangerLight : Color.White);
+                    border = _hover ? Theme.Danger : Color.FromArgb(248, 170, 165);
                     fore = Theme.Danger;
                     break;
                 default:
@@ -620,7 +627,7 @@ namespace ListQuickFind.UI
                     StringFormat sf = new StringFormat(); sf.Alignment = StringAlignment.Center; sf.LineAlignment = StringAlignment.Center;
                     using (SolidBrush badgeBrush = new SolidBrush(Color.FromArgb(226, 238, 255)))
                     {
-                        g.DrawString("v1.0.1", badgeFont, badgeBrush, br, sf);
+                        g.DrawString("v1.0.2", badgeFont, badgeBrush, br, sf);
                     }
                     sf.Dispose();
                 }
