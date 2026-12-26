@@ -58,16 +58,19 @@ $testRoot = Join-Path $env:TEMP ('ListQuickFindStartupCheck_' + [guid]::NewGuid(
 New-Item -ItemType Directory -Path $testRoot | Out-Null
 $memoryFile = Join-Path $testRoot 'last-library.txt'
 $saveMemoryFile = Join-Path $testRoot 'last-save-directory.txt'
+$conflictMemoryFile = Join-Path $testRoot 'conflict-policy.txt'
 $libraryRoot = Join-Path $testRoot '记忆文件库'
 New-Item -ItemType Directory -Path $libraryRoot | Out-Null
 Set-Content -LiteralPath (Join-Path $libraryRoot '示例.txt') -Value 'remembered library' -Encoding UTF8
 $oldMemoryEnv = [Environment]::GetEnvironmentVariable('LISTQUICKFIND_MEMORY_FILE', 'Process')
 $oldSaveMemoryEnv = [Environment]::GetEnvironmentVariable('LISTQUICKFIND_SAVE_MEMORY_FILE', 'Process')
+$oldConflictMemoryEnv = [Environment]::GetEnvironmentVariable('LISTQUICKFIND_CONFLICT_MEMORY_FILE', 'Process')
 $spawned = @()
 try {
     # Keep tests away from the real per-user memory file.
     [Environment]::SetEnvironmentVariable('LISTQUICKFIND_MEMORY_FILE', $memoryFile, 'Process')
     [Environment]::SetEnvironmentVariable('LISTQUICKFIND_SAVE_MEMORY_FILE', $saveMemoryFile, 'Process')
+    [Environment]::SetEnvironmentVariable('LISTQUICKFIND_CONFLICT_MEMORY_FILE', $conflictMemoryFile, 'Process')
     if (Test-Path -LiteralPath $memoryFile) { Remove-Item -LiteralPath $memoryFile -Force }
 
     Write-Output '--- startup without memory: picker should appear automatically'
@@ -123,5 +126,7 @@ finally {
     else { [Environment]::SetEnvironmentVariable('LISTQUICKFIND_MEMORY_FILE', $oldMemoryEnv, 'Process') }
     if ($null -eq $oldSaveMemoryEnv) { Remove-Item Env:\LISTQUICKFIND_SAVE_MEMORY_FILE -ErrorAction SilentlyContinue }
     else { [Environment]::SetEnvironmentVariable('LISTQUICKFIND_SAVE_MEMORY_FILE', $oldSaveMemoryEnv, 'Process') }
+    if ($null -eq $oldConflictMemoryEnv) { Remove-Item Env:\LISTQUICKFIND_CONFLICT_MEMORY_FILE -ErrorAction SilentlyContinue }
+    else { [Environment]::SetEnvironmentVariable('LISTQUICKFIND_CONFLICT_MEMORY_FILE', $oldConflictMemoryEnv, 'Process') }
     Remove-Item -LiteralPath $testRoot -Recurse -Force -ErrorAction SilentlyContinue
 }

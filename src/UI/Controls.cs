@@ -620,7 +620,7 @@ namespace ListQuickFind.UI
                     StringFormat sf = new StringFormat(); sf.Alignment = StringAlignment.Center; sf.LineAlignment = StringAlignment.Center;
                     using (SolidBrush badgeBrush = new SolidBrush(Color.FromArgb(226, 238, 255)))
                     {
-                        g.DrawString("v1.0", badgeFont, badgeBrush, br, sf);
+                        g.DrawString("v1.0.1", badgeFont, badgeBrush, br, sf);
                     }
                     sf.Dispose();
                 }

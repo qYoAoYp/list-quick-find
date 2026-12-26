@@ -79,8 +79,10 @@ namespace ListQuickFind.Tests
             LibraryMemoryStore memoryStore = new LibraryMemoryStore(memoryPath);
             string saveMemoryPath = Path.Combine(_temp, "last-save-directory.txt");
             SaveDirectoryMemoryStore saveMemoryStore = new SaveDirectoryMemoryStore(saveMemoryPath);
+            string conflictMemoryPath = Path.Combine(_temp, "conflict-policy.txt");
+            ConflictPolicyMemoryStore conflictMemoryStore = new ConflictPolicyMemoryStore(conflictMemoryPath);
 
-            MainForm form = new MainForm(false, memoryPath, saveMemoryPath);
+            MainForm form = new MainForm(false, memoryPath, saveMemoryPath, conflictMemoryPath);
             form.StartPosition = FormStartPosition.Manual;
             form.Location = new Point(30, 30);
             form.Show();
@@ -182,14 +184,19 @@ namespace ListQuickFind.Tests
             settings.MatchGroup.SelectedIndex = 1;      // 包含文件名
             settings.ActionGroup.SelectedIndex = 0;      // 复制
             settings.ClassifySwitch.Checked = true;      // 关键字分类存储
-            settings.ConflictCombo.SelectedIndex = 0;    // 自动重命名
+            settings.ConflictCombo.SelectedIndex = 2;    // 先选「跳过」验证记忆
             Pump(350);
             if (!PathUtil.PathEquals(saveMemoryStore.Load(), dest)) throw new Exception("Choosing a save location did not update save-location memory");
-            using (MainForm restoreProbe = new MainForm(false, memoryPath, saveMemoryPath))
+            if (conflictMemoryStore.Load() != ConflictPolicy.Skip) throw new Exception("Choosing a conflict policy did not update conflict-policy memory");
+            using (MainForm restoreProbe = new MainForm(false, memoryPath, saveMemoryPath, conflictMemoryPath))
             {
                 SettingsCard probeSettings = (SettingsCard)GetField(restoreProbe, "_settings");
                 if (!PathUtil.PathEquals(probeSettings.SavePath, dest)) throw new Exception("A new window did not prefill the remembered save location");
+                if (probeSettings.ConflictCombo.SelectedIndex != 2) throw new Exception("A new window did not restore the remembered conflict policy");
             }
+            settings.ConflictCombo.SelectedIndex = 0;    // 自动重命名，用于主流程的自动改名校验
+            Pump(100);
+            if (conflictMemoryStore.Load() != ConflictPolicy.AutoRename) throw new Exception("Changing the conflict policy did not update conflict-policy memory");
             Shot(form, Path.Combine(shotDir, "03-ready-to-run.png"));
             Console.WriteLine("ready screenshot saved; keywordCount=" + keywordCard.ListField.Inner.Text.Length + " chars; dest=" + settings.SavePath);
 
@@ -248,9 +255,10 @@ namespace ListQuickFind.Tests
             InvokePrivate(form, "ClearAllCore");
             Pump(250);
             if ((bool)GetField(form, "_libraryLoaded")) throw new Exception("Clear did not unload the library");
-            if (keywordCard.ListField.Inner.Text.Length != 0 || resultsCard.TotalCount != 0 || settings.SavePath.Length != 0 || settings.ActionGroup.SelectedIndex != 0) throw new Exception("Clear did not reset UI state");
+            if (keywordCard.ListField.Inner.Text.Length != 0 || resultsCard.TotalCount != 0 || settings.SavePath.Length != 0 || settings.ActionGroup.SelectedIndex != 0 || settings.ConflictCombo.SelectedIndex != 0) throw new Exception("Clear did not reset UI state");
             if (memoryStore.Load() != null) throw new Exception("Clear did not forget the remembered library");
             if (saveMemoryStore.Load().Length != 0) throw new Exception("Clear did not forget the remembered save location");
+            if (conflictMemoryStore.Load() != null) throw new Exception("Clear did not forget the remembered conflict policy");
             Shot(form, Path.Combine(shotDir, "08-after-clear.png"));
 
             // Export via the same exporter used by the UI button and verify the structured output.

@@ -24,6 +24,7 @@ namespace ListQuickFind.Tests
                 Run("PathUtil safe folder names and unique paths", TestPathUtil);
                 Run("Library memory saves, restores and clears", TestLibraryMemory);
                 Run("Save-location memory saves, restores and clears", TestSaveLocationMemory);
+                Run("Conflict-policy memory saves, restores and clears", TestConflictPolicyMemory);
                 Run("LibraryScanner top-level versus recursive", TestScanner);
                 Run("Exact-name copy with keyword classification", TestExactCopyClassified);
                 Run("Contains-name copy without duplicates in shared destination", TestContainsCopyDeduplicated);
@@ -214,6 +215,26 @@ namespace ListQuickFind.Tests
             AssertTrue(store.Clear(), "clear returns true");
             AssertTrue(store.Load() == null, "cleared memory is gone");
             AssertTrue(store.Clear(), "clearing an already empty memory is harmless");
+        }
+
+        private static void TestConflictPolicyMemory()
+        {
+            string dir = NewCase("conflict-policy-memory");
+            string memoryPath = Path.Combine(dir, "nested", "conflict-policy.txt");
+            ConflictPolicyMemoryStore store = new ConflictPolicyMemoryStore(memoryPath);
+            AssertTrue(store.Load() == null, "empty conflict memory starts as null");
+
+            AssertTrue(store.Save(ConflictPolicy.Skip), "save skip policy returns true");
+            AssertEqual(ConflictPolicy.Skip, store.Load(), "skip policy round-trips");
+            AssertTrue(store.Save(ConflictPolicy.Overwrite), "overwrite policy can be stored");
+            AssertEqual(ConflictPolicy.Overwrite, store.Load(), "overwrite policy round-trips");
+            AssertTrue(store.Save(ConflictPolicy.AutoRename), "auto-rename policy can be stored");
+            AssertEqual(ConflictPolicy.AutoRename, store.Load(), "auto-rename policy round-trips");
+
+            File.WriteAllText(memoryPath, "not-a-policy", new UTF8Encoding(false));
+            AssertTrue(store.Load() == null, "unknown policy text is ignored");
+            AssertTrue(store.Clear(), "clear returns true");
+            AssertTrue(store.Load() == null, "cleared conflict memory is gone");
         }
 
         private static void TestExactCopyClassified()

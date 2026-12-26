@@ -36,6 +36,7 @@ namespace ListQuickFind
         private readonly bool _autoPromptForLibrary;
         private readonly LibraryMemoryStore _memory;
         private readonly SaveDirectoryMemoryStore _saveMemory;
+        private readonly ConflictPolicyMemoryStore _conflictMemory;
 
         private List<FileEntry> _libraryFiles = new List<FileEntry>();
         private List<string> _libraryWarnings = new List<string>();
@@ -62,11 +63,12 @@ namespace ListQuickFind
         private bool _lastPickerRecursive = true;
         private bool _libraryRemembered;
 
-        public MainForm(bool autoPromptForLibrary = true, string memoryFilePath = null, string saveMemoryFilePath = null)
+        public MainForm(bool autoPromptForLibrary = true, string memoryFilePath = null, string saveMemoryFilePath = null, string conflictMemoryFilePath = null)
         {
             _autoPromptForLibrary = autoPromptForLibrary;
             _memory = new LibraryMemoryStore(string.IsNullOrEmpty(memoryFilePath) ? LibraryMemoryStore.GetDefaultFilePath() : memoryFilePath);
             _saveMemory = new SaveDirectoryMemoryStore(string.IsNullOrEmpty(saveMemoryFilePath) ? SaveDirectoryMemoryStore.GetDefaultFilePath() : saveMemoryFilePath);
+            _conflictMemory = new ConflictPolicyMemoryStore(string.IsNullOrEmpty(conflictMemoryFilePath) ? ConflictPolicyMemoryStore.GetDefaultFilePath() : conflictMemoryFilePath);
             Text = "清单快找 · 批量文件查找与移动存储";
             AutoScaleMode = AutoScaleMode.None;
             BackColor = Theme.Background;
@@ -153,6 +155,8 @@ namespace ListQuickFind
             _settings.Margin = new Padding(0);
             string rememberedSavePath = _saveMemory.Load();
             if (rememberedSavePath.Length > 0) _settings.SavePath = rememberedSavePath;
+            ConflictPolicy? rememberedConflict = _conflictMemory.Load();
+            if (rememberedConflict.HasValue) _settings.ConflictCombo.SelectedIndex = (int)rememberedConflict.Value;
 
             _results = new ResultsCard();
             _results.Dock = DockStyle.Fill;
@@ -262,6 +266,7 @@ namespace ListQuickFind
             _settings.StartButton.Click += delegate { if (_busy) StopSearch(); else StartSearch(); };
             _settings.ActionChanged += delegate { UpdateSettingsDependentForPath(); };
             _settings.SavePathChanged += OnSavePathChanged;
+            _settings.ConflictChanged += OnConflictPolicyChanged;
 
             _keywordCard.ImportButton.Click += delegate { ImportKeywords(); };
             _keywordCard.CleanButton.Click += delegate { CleanKeywordsManually(); };
@@ -279,7 +284,7 @@ namespace ListQuickFind
             _tips.SetToolTip(_settings.OpenButton, "在资源管理器中打开保存位置");
             _tips.SetToolTip(_settings.StartButton, "开始查找并处理（F5）");
             _tips.SetToolTip(_settings.ClassifySwitch, "按清单项在保存位置下建立同名子文件夹，并把匹配文件放入对应文件夹");
-            _tips.SetToolTip(_settings.ConflictCombo, "目标位置已有同名文件时的处理方式");
+            _tips.SetToolTip(_settings.ConflictCombo, "目标位置已有同名文件时的处理方式（会记住上次选择）");
             _tips.SetToolTip(_keywordCard.ImportButton, "从 TXT 文本文件导入文件名清单，一行一个");
             _tips.SetToolTip(_keywordCard.CleanButton, "去掉空行、重复项和首尾空格，整理清单");
 
@@ -547,6 +552,13 @@ namespace ListQuickFind
                 if (!PathUtil.PathEquals(previous, full)) _saveMemory.Save(full);
             }
             catch { }
+        }
+
+        private void OnConflictPolicyChanged(object sender, EventArgs e)
+        {
+            ConflictPolicy policy = _settings.ConflictPolicy;
+            ConflictPolicy? previous = _conflictMemory.Load();
+            if (!previous.HasValue || previous.Value != policy) _conflictMemory.Save(policy);
         }
 
         private void OpenSaveDirectory()
@@ -1024,7 +1036,7 @@ namespace ListQuickFind
         private void ClearAll()
         {
             if (_busy || _loading) return;
-            DialogResult answer = MessageBox.Show(this, "将清空文件库、文件名清单、保存位置和全部处理结果，并忘记已记住的上次文件库和存放位置。\n\n此操作不会删除磁盘上的任何文件。\n\n是否继续？", "清空数据", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+            DialogResult answer = MessageBox.Show(this, "将清空文件库、文件名清单、保存位置和全部处理结果，并忘记已记住的上次文件库、存放位置和重名处理方式。\n\n此操作不会删除磁盘上的任何文件。\n\n是否继续？", "清空数据", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
             if (answer != DialogResult.Yes) return;
 
             ClearAllCore();
@@ -1057,13 +1069,14 @@ namespace ListQuickFind
             _settings.ConflictCombo.SelectedIndex = 0;
             _settings.ClassifySwitch.Checked = false;
             _settings.SavePath = "";
+            _conflictMemory.Clear();
 
             UpdateLibraryLabels();
             RefreshKeywordMeta(true);
             UpdateHeroStats();
             ApplyUiState();
             _footerTimeLabel.Text = "尚未开始";
-            SetFooterStatus("已清空数据并忘记文件库和存放位置 · 未删除磁盘上的任何文件", Theme.Muted);
+            SetFooterStatus("已清空数据并忘记文件库、存放位置和重名设置 · 未删除磁盘上的任何文件", Theme.Muted);
             _keywordCard.ListField.Inner.Focus();
         }
 
@@ -1098,7 +1111,7 @@ namespace ListQuickFind
                 + "· 「剪切」或「删除」时，同一文件若命中多个关键词，只由清单中靠前的关键词处理。\n"
                 + "· 清单会在查找前自动去掉空行、重复项和首尾空格；匹配不区分英文大小写。\n"
                 + "· 目标重名时，默认自动重命名（如「报告 (1).pdf」），也可选择覆盖或跳过。\n\n"
-                + "· 成功加载的文件库和选择的存放位置会被记住；「清空数据」会同时忘记它们。\n\n"
+                + "· 成功加载的文件库、选择的存放位置和重名处理方式会被记住；「清空数据」会同时忘记它们。\n\n"
                 + "以上操作都可以直接点击界面完成。快捷键为可选：Ctrl+O 随时重新选择文件库（加载中也可以），F5 开始查找，Esc 停止，Ctrl+E 导出日志，Ctrl+F 搜索结果。";
             MessageBox.Show(this, text, "使用帮助", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
