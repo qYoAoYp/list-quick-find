@@ -12,10 +12,10 @@
 
 ## 立即使用
 
-- **安装版（推荐）**：[下载 清单快找-安装程序.exe（v1.0.2）](https://github.com/qYoAoYp/list-quick-find/releases/latest/download/ListQuickFind-Setup-v1.0.2.exe)；双击后选择安装位置，可选创建桌面/开始菜单快捷方式，安装完成后可直接启动。默认安装到当前用户目录 `%LOCALAPPDATA%\Programs\清单快找`，无需管理员权限。
-- **绿色版**：[下载 清单快找.exe（v1.0.2）](https://github.com/qYoAoYp/list-quick-find/releases/latest/download/ListQuickFind-Portable-v1.0.2.exe)；不安装，双击即可运行。
+- **安装版（推荐）**：[下载 清单快找-安装程序.exe（v1.0.3）](https://github.com/qYoAoYp/list-quick-find/releases/latest/download/ListQuickFind-Setup-v1.0.3.exe)；双击后选择安装位置，可选创建桌面/开始菜单快捷方式，安装完成后可直接启动。默认安装到当前用户目录 `%LOCALAPPDATA%\Programs\清单快找`，无需管理员权限。
+- **绿色版**：[下载 清单快找.exe（v1.0.3）](https://github.com/qYoAoYp/list-quick-find/releases/latest/download/ListQuickFind-Portable-v1.0.3.exe)；不安装，双击即可运行。
 - 目标运行环境：Windows 7 SP1 及以上，需要 .NET Framework 4.x（Windows 10 / 11 已自带 .NET Framework 4.8）。本版在 Windows 11 + .NET Framework 4.8 上完成测试。
-- 完整打包：[下载 清单快找-v1.0.2.zip](https://github.com/qYoAoYp/list-quick-find/releases/latest/download/ListQuickFind-v1.0.2.zip)，内含安装程序、绿色版程序、说明、源码、测试和截图。
+- 完整打包：[下载 清单快找-v1.0.3.zip](https://github.com/qYoAoYp/list-quick-find/releases/latest/download/ListQuickFind-v1.0.3.zip)，内含安装程序、绿色版程序、说明、源码、测试和截图。
 - 全部版本与下载：[GitHub Releases](https://github.com/qYoAoYp/list-quick-find/releases/latest) · 源码仓库：[qYoAoYp/list-quick-find](https://github.com/qYoAoYp/list-quick-find)
 
 ## 功能一览

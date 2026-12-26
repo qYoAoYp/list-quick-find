@@ -327,12 +327,15 @@ namespace ListQuickFind
             int wOpen = 144, wExport = 102, wClear = 100, wHelp = 100, gap = 8;
             int total = wOpen + wExport + wClear + wHelp + gap * 3;
             int x = w - 20 - total;
+            int buttonsStartX = x;
             int y = 20;
             _openFolderButton.SetBounds(x, y, wOpen, 36); x += wOpen + gap;
             _exportButton.SetBounds(x, y, wExport, 36); x += wExport + gap;
             _clearButton.SetBounds(x, y, wClear, 36); x += wClear + gap;
             _helpButton.SetBounds(x, y, wHelp, 36);
-            int labelW = Math.Max(100, x - gap - 78 - 8);
+            // Keep both lines inside the free area to the left of the button group.
+            // (Letting the label span behind the buttons can cover their text on real screen paints.)
+            int labelW = Math.Max(100, buttonsStartX - 12 - 78);
             _libraryPathLabel.SetBounds(78, 13, labelW, 27);
             _libraryMetaLabel.SetBounds(78, 40, labelW, 22);
         }

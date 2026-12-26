@@ -90,6 +90,7 @@ namespace ListQuickFind.Tests
             // so install it explicitly to keep BackgroundWorker callbacks on the UI thread like the real app.
             SynchronizationContext.SetSynchronizationContext(new FormSyncContext(form));
             Pump(500);
+            CheckLibraryBarLayout(form);
             Shot(form, Path.Combine(shotDir, "01-initial.png"));
             Console.WriteLine("initial screenshot saved; client=" + form.ClientSize);
             Console.WriteLine("sync context before search: " + (SynchronizationContext.Current == null ? "null" : SynchronizationContext.Current.GetType().FullName));
@@ -97,6 +98,7 @@ namespace ListQuickFind.Tests
             Size oldSize = form.Size;
             form.Size = new Size(1120, 760);
             Pump(350);
+            CheckLibraryBarLayout(form);
             Shot(form, Path.Combine(shotDir, "07-small-window.png"));
             form.Size = oldSize;
             Pump(350);
@@ -298,6 +300,24 @@ namespace ListQuickFind.Tests
             string path = Path.Combine(root, relative.Replace('/', Path.DirectorySeparatorChar));
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             File.WriteAllText(path, content, new UTF8Encoding(false));
+        }
+
+        private static void CheckLibraryBarLayout(MainForm form)
+        {
+            Label path = (Label)GetField(form, "_libraryPathLabel");
+            Label meta = (Label)GetField(form, "_libraryMetaLabel");
+            ModernButton[] buttons = new ModernButton[]
+            {
+                (ModernButton)GetField(form, "_openFolderButton"),
+                (ModernButton)GetField(form, "_exportButton"),
+                (ModernButton)GetField(form, "_clearButton"),
+                (ModernButton)GetField(form, "_helpButton")
+            };
+            foreach (ModernButton b in buttons)
+            {
+                if (path.Bounds.IntersectsWith(b.Bounds) || meta.Bounds.IntersectsWith(b.Bounds))
+                    throw new Exception("Library label overlaps button " + b.Text + " at window " + form.ClientSize + "; path=" + path.Bounds + " meta=" + meta.Bounds + " button=" + b.Bounds);
+            }
         }
 
         private sealed class FormSyncContext : SynchronizationContext
